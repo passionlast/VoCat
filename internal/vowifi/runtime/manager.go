@@ -481,7 +481,11 @@ func (manager *Manager) Calls(deviceID string) ([]vowifi.Call, error) {
 }
 
 func (manager *Manager) DialCall(ctx context.Context, deviceID, number string) (vowifi.Call, error) {
-	if number != "200" {
+	return manager.DialCallWithURIScheme(ctx, deviceID, number, "tel-context")
+}
+
+func (manager *Manager) DialCallWithURIScheme(ctx context.Context, deviceID, number, uriScheme string) (vowifi.Call, error) {
+	if number != "200" || (uriScheme != "tel-context" && uriScheme != "sip-user-phone") {
 		return vowifi.Call{}, vowifi.ErrOutboundVoiceDisabled
 	}
 	if err := manager.Ensure(ctx, deviceID); err != nil {
@@ -493,7 +497,7 @@ func (manager *Manager) DialCall(ctx context.Context, deviceID, number string) (
 	if item == nil {
 		return vowifi.Call{}, ErrNotRegistered
 	}
-	return item.orchestrator.DialCall(ctx, number)
+	return item.orchestrator.DialCallWithURIScheme(ctx, number, uriScheme)
 }
 
 func (manager *Manager) AnswerCall(ctx context.Context, deviceID, id string) (vowifi.Call, error) {

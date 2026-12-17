@@ -23,18 +23,22 @@ func (s *Server) handle2degreesDial(w http.ResponseWriter, r *http.Request, conf
 		return true
 	}
 	var request struct {
-		Number string `json:"number"`
+		Number    string `json:"number"`
+		URIScheme string `json:"uri_scheme"`
 	}
 	if err := s.decodeJSON(w, r, &request); err != nil {
 		writeError(w, 400, "invalid_request", err.Error())
 		return true
 	}
-	if request.Number != "200" || !s.activationReady(config.ID) {
+	if request.URIScheme == "" {
+		request.URIScheme = "tel-context"
+	}
+	if request.Number != "200" || (request.URIScheme != "tel-context" && request.URIScheme != "sip-user-phone") || !s.activationReady(config.ID) {
 		writeOutboundVoiceDisabled(w)
 		return true
 	}
 	controller, ok := s.vowifi.(interface {
-		DialCall(context.Context, string, string) (vowifi.Call, error)
+		DialCallWithURIScheme(context.Context, string, string, string) (vowifi.Call, error)
 	})
 	if !ok {
 		writeError(w, 501, "vowifi_voice_unavailable", "IMS dial is unavailable")
@@ -42,13 +46,13 @@ func (s *Server) handle2degreesDial(w http.ResponseWriter, r *http.Request, conf
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
 	defer cancel()
-	call, err := controller.DialCall(ctx, config.ID, "200")
+	call, err := controller.DialCallWithURIScheme(ctx, config.ID, "200", request.URIScheme)
 	if err != nil {
 		writeError(w, 502, "vowifi_call_failed", err.Error())
 		return true
 	}
-	s.recordAudit(r.Context(), "admin", "call.dial", "device", config.ID, "success", "2degrees activation 200")
-	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"accepted": true, "transport": "vowifi", "call": call, "call_id": call.ID}})
+	s.recordAudit(r.Context(), "admin", "call.dial", "device", config.ID, "success", "2degrees activation 200 via "+request.URIScheme)
+	writeJSON(w, http.StatusAccepted, map[string]any{"data": map[string]any{"accepted": true, "transport": "vowifi", "call": call, "call_id": call.ID, "uri_scheme": request.URIScheme}})
 	return true
 }
 

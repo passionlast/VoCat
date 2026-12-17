@@ -3,12 +3,13 @@ import { api, apiMessage } from "../../api";
 import { Button, Modal } from "../ui";
 import { useI18n } from "../../lib/i18n";
 
-interface ActivationCall { id: string; number?: string; direction?: string; state: string; sipCode?: number; reason?: string; endedAt?: string }
+interface ActivationCall { id: string; number?: string; direction?: string; state: string; sipCode?: number; reason?: string; endedAt?: string; uriScheme?: string }
 interface Reader { id: string; label: string }
 
 export function ActivationModal({ devices, onClose }: { devices: Reader[]; onClose: () => void }) {
   const { t } = useI18n();
   const [device, setDevice] = useState(devices[0]?.id ?? "");
+  const [uriScheme, setUriScheme] = useState("tel-context");
   const [call, setCall] = useState<ActivationCall | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -53,7 +54,7 @@ export function ActivationModal({ devices, onClose }: { devices: Reader[]; onClo
 
   async function dial() {
     setBusy(true); setError(""); stopAudio();
-    try { const result = await api<{ call: ActivationCall }>(`${path}/dial`, { method: "POST", body: { number: "200" } }); setCall(result.call); }
+    try { const result = await api<{ call: ActivationCall }>(`${path}/dial`, { method: "POST", body: { number: "200", uriScheme } }); setCall({ ...result.call, uriScheme }); }
     catch (err) { setError(apiMessage(err)); }
     finally { setBusy(false); }
   }
@@ -100,12 +101,18 @@ export function ActivationModal({ devices, onClose }: { devices: Reader[]; onClo
           {devices.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select>
       </label>
+      <label className="block text-sm">{t("拨号地址格式")}
+        <select className="mt-2 block w-full rounded border bg-transparent p-2" value={uriScheme} disabled={active || busy} onChange={(event) => setUriScheme(event.target.value)}>
+          <option value="tel-context">{t("TEL 格式（当前）")}</option>
+          <option value="sip-user-phone">{t("SIP 格式（备用）")}</option>
+        </select>
+      </label>
       <div className="flex flex-wrap gap-2">
         <Button disabled={!device || active || busy} onClick={() => void dial()}>{t("拨打 200")}</Button>
         <Button disabled={!active || busy} onClick={() => void action("hangup")}>{t("挂断")}</Button>
         <Button disabled={!call || !["active", "early_media"].includes(call.state) || busy} onClick={() => listening ? stopAudio() : void listen()}>{listening ? t("停止收听") : t("收听语音")}</Button>
       </div>
-      {call && <p className="break-all text-sm" role="status">{call.state}{call.sipCode ? ` · SIP ${call.sipCode}` : ""}{call.reason ? ` · ${call.reason}` : ""}</p>}
+      {call && <p className="break-all text-sm" role="status">{call.state}{call.uriScheme ? ` · ${call.uriScheme}` : ""}{call.sipCode ? ` · SIP ${call.sipCode}` : ""}{call.reason ? ` · ${call.reason}` : ""}</p>}
       <div className="grid grid-cols-3 gap-2">{"123456789*0#".split("").map((digit) => <Button key={digit} disabled={call?.state !== "active" || busy} onClick={() => void action("dtmf", digit)}>{digit}</Button>)}</div>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       <p className="text-xs text-gray-500">{t("关闭窗口不会挂断通话；通话最长保留 5 分钟。激活结果以运营商后台为准。")}</p>

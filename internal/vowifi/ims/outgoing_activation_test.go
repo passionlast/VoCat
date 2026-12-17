@@ -37,6 +37,9 @@ func TestActivationDialIsRestrictedAndSendsEarlyMediaHeader(t *testing.T) {
 		conn:     conn, transport: "tcp", fromTag: "local-tag", identity: identitySet{user: "test", domain: "ims.example.test", public: "sip:test@ims.example.test"},
 		refreshContext: ctx, calls: make(map[string]*imsCall), transactions: make(map[sipTransactionKey]chan *sipResponse), paniResolved: true,
 	}
+	if _, err := session.DialCallWithURIScheme(ctx, "200", "unknown"); err == nil {
+		t.Fatal("accepted an unknown URI mode")
+	}
 	if _, err := session.DialCall(ctx, "201"); !errors.Is(err, vowifi.ErrOutboundVoiceDisabled) {
 		t.Fatalf("unrelated dial: %v", err)
 	}

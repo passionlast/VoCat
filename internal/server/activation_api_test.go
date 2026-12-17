@@ -15,10 +15,21 @@ type activationController struct {
 	dialed []string
 }
 
-func (controller *activationController) DialCall(_ context.Context, device, number string) (vowifi.Call, error) {
-	controller.dialed = append(controller.dialed, device+":"+number)
+func (controller *activationController) DialCallWithURIScheme(_ context.Context, device, number, uriScheme string) (vowifi.Call, error) {
+	controller.dialed = append(controller.dialed, device+":"+number+":"+uriScheme)
 	return vowifi.Call{ID: "activation", Number: number, State: "dialing"}, nil
 }
+func TestActivationAPIAcceptsWhitelistedSIPURIFormat(t *testing.T) {
+	controller := &activationController{fakeVoWiFiController: fakeVoWiFiController{state: vowifi.State{IMSReady: true, CarrierProfile: "2degrees-nz-53024"}}}
+	server := &Server{vowifi: controller, maxRequestBodyBytes: 1024}
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodPost, "/api/devices/reader/calls/dial", strings.NewReader(`{"number":"200","uri_scheme":"sip-user-phone"}`))
+	server.handleCallAction(recorder, request, store.Device{ID: "reader"}, "", "dial")
+	if recorder.Code != http.StatusAccepted || len(controller.dialed) != 1 || controller.dialed[0] != "reader:200:sip-user-phone" {
+		t.Fatalf("SIP format dial HTTP %d body %s calls %v", recorder.Code, recorder.Body, controller.dialed)
+	}
+}
+
 func TestActivationAPIRequiresReady2degreesAndExact200(t *testing.T) {
 	for _, test := range []struct {
 		name, profile, number string

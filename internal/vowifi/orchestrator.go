@@ -646,10 +646,25 @@ func (orchestrator *Orchestrator) Calls() ([]Call, error) {
 }
 
 func (orchestrator *Orchestrator) DialCall(ctx context.Context, number string) (Call, error) {
-	if number != "200" {
+	return orchestrator.DialCallWithURIScheme(ctx, number, "tel-context")
+}
+
+func (orchestrator *Orchestrator) DialCallWithURIScheme(ctx context.Context, number, uriScheme string) (Call, error) {
+	if number != "200" || (uriScheme != "tel-context" && uriScheme != "sip-user-phone") {
 		return Call{}, ErrOutboundVoiceDisabled
 	}
-	return orchestrator.callAction(ctx, func(controller CallController) (Call, error) { return controller.DialCall(ctx, number) })
+	return orchestrator.callAction(ctx, func(controller CallController) (Call, error) {
+		dialer, ok := controller.(interface {
+			DialCallWithURIScheme(context.Context, string, string) (Call, error)
+		})
+		if !ok {
+			if uriScheme != "tel-context" {
+				return Call{}, ErrNotRunning
+			}
+			return controller.DialCall(ctx, number)
+		}
+		return dialer.DialCallWithURIScheme(ctx, number, uriScheme)
+	})
 }
 
 func (orchestrator *Orchestrator) AnswerCall(ctx context.Context, id string) (Call, error) {

@@ -21,7 +21,8 @@ test("manually dials 200, sends an IVR key, and hangs up the selected reader", a
   await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.getByRole("button", { name: "2degrees activation", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("combobox")).toHaveValue("reader-1");
+  await expect(dialog.getByRole("combobox").first()).toHaveValue("reader-1");
+  await dialog.getByRole("combobox").nth(1).selectOption("sip-user-phone");
   await dialog.getByRole("button", { name: "Dial 200", exact: true }).click();
   await expect(dialog.getByRole("status")).toHaveText("active");
   await expect(dialog.getByRole("button", { name: "Dial 200", exact: true })).toBeDisabled();
@@ -31,7 +32,7 @@ test("manually dials 200, sends an IVR key, and hangs up the selected reader", a
   await dialog.getByRole("button", { name: "Hang Up", exact: true }).click();
   await expect(dialog.getByRole("status")).toHaveText("ended");
   expect(operations).toEqual([
-    { path: "/api/devices/reader-1/calls/dial", body: { number: "200" } },
+    { path: "/api/devices/reader-1/calls/dial", body: { number: "200", uri_scheme: "sip-user-phone" } },
     { path: "/api/devices/reader-1/calls/dtmf", body: { call_id: "activation-call", digit: "1" } },
     { path: "/api/devices/reader-1/calls/hangup", body: { call_id: "activation-call" } },
   ]);

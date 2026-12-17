@@ -1676,6 +1676,9 @@ export const EN_DICT: Record<string, string> = {
   "移远或 DJI 模组可留空尝试硬件内录，取决于固件支持。其他模组录音需填写本机对应的 ALSA 通话下行输入（需 Linux 和 arecord）。请勿选择麦克风。": "Leave blank on Quectel or DJI modems to try on-device recording if the firmware supports it. Other modems need a matching ALSA downlink input on Linux with arecord. Do not select a microphone.",
 
   "挂断": "Hang Up",
+  "拨号地址格式": "Dial URI format",
+  "TEL 格式（当前）": "TEL with phone-context (current)",
+  "SIP 格式（备用）": "SIP with user=phone (alternate)",
   "2degrees 激活": "2degrees activation",
   "选择已注册 IMS 的 2degrees 读卡器，手动拨打 200。听到语音提示后可按键。请在运营商后台检查 Active 状态。": "Select a 2degrees reader registered with IMS and dial 200. Use the keypad after listening to the prompt. Check Active status in your carrier account.",
   "通话音频连接失败": "Call audio connection failed",

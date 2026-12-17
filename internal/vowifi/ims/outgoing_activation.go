@@ -11,6 +11,13 @@ import (
 )
 
 func (session *Session) DialCall(ctx context.Context, number string) (vowifi.Call, error) {
+	return session.DialCallWithURIScheme(ctx, number, "tel-context")
+}
+
+func (session *Session) DialCallWithURIScheme(ctx context.Context, number, uriScheme string) (vowifi.Call, error) {
+	if uriScheme != "tel-context" && uriScheme != "sip-user-phone" {
+		return vowifi.Call{}, errors.New("ims: unsupported 2degrees dial URI scheme")
+	}
 	if session == nil || strings.TrimSpace(number) != "200" || vowifi.ResolveCarrierProfile(session.request.Identity).ID != "2degrees-nz-53024" {
 		return vowifi.Call{}, vowifi.ErrOutboundVoiceDisabled
 	}
@@ -41,6 +48,10 @@ func (session *Session) DialCall(ctx context.Context, number string) (vowifi.Cal
 	}
 	callID := callToken + "@" + addressHost(session.conn.LocalAddr())
 	carrierProfile := vowifi.ResolveCarrierProfile(session.request.Identity)
+	if uriScheme == "sip-user-phone" {
+		carrierProfile.IMSDialURIScheme = "sip"
+		carrierProfile.IMSUserEqPhone = true
+	}
 	target := callTargetURI(number, session.identity.domain, carrierProfile)
 	session.mu.Lock()
 	cseq := session.cseq
@@ -121,6 +132,7 @@ func (session *Session) DialCall(ctx context.Context, number string) (vowifi.Cal
 			"direction", "outgoing",
 			"identity_source", identitySource,
 			"target_scheme", strings.ToLower(strings.TrimSuffix(strings.SplitN(target, ":", 2)[0], ":")),
+			"dial_uri_mode", uriScheme,
 		)
 	}
 	session.writeMu.Lock()

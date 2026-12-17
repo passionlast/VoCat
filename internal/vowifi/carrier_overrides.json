@@ -87,6 +87,7 @@
         "ipsec_encryption": "aes-cbc",
         "user_agent": "iOS/18.6.2 iPhone",
         "p_early_media": true,
+        "pani_enabled": false,
         "register_options": {
           "instance_id_format": "gsma-imei",
           "instance_id_fallback": "zero-imei",

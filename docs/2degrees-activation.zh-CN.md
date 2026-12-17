@@ -9,6 +9,7 @@
 - 为 IKEv2 增加 PRF HMAC-SHA-512（7）、AUTH HMAC-SHA-512-256（14），以及对应密钥派生、校验和。
 - Linux XFRM 和用户态 ESP 均支持 `hmac-sha2-512-256`：64 字节认证密钥、32 字节截断校验值。
 - 2degrees 专用 IKE/ESP 提案为 AES-256-CBC + SHA-512，IKE 使用 DH Group 2。其他运营商的提案顺序保持原有行为。
+- 2degrees 配置不发送 `P-Access-Network-Info`，与 NekokoLPA2 的运营商 profile 未要求 PANI 的行为一致；这不改变承载网络实际经过 Wi-Fi/ePDG 的事实。
 - 识别归属 PLMN `53024` 且 ICCID 前缀为 `896424` 的 SIM，使用 `epdg.ims.2degrees.net.nz`、IMS AES-CBC、iPhone User-Agent、GSMA IMEI 格式的 `+sip.instance`、`P-Early-Media: supported`。
 - 没有 IMEI 的 CCID 使用 Vocat 已有的零 IMEI 兼容值。`Cellular-Network-Info` 使用 NekokoLPA 源码中的归属 PLMN + 七位零小区占位格式：`53024` + `0000000`。它不是测得的真实小区信息。
 - 兼容标准 P-CSCF 配置属性 20/21 与 Apple 旧属性 16384/16386。

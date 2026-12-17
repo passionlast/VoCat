@@ -64,6 +64,35 @@
           ]
         }
       }
+    },
+    {
+      "id": "2degrees-nz-53024",
+      "match": {
+        "home_plmns": [
+          "53024"
+        ],
+        "require_home_plmn": true,
+        "iccid_prefixes": [
+          "896424"
+        ],
+        "require_iccid": true
+      },
+      "epdg": {
+        "hostname": "epdg.ims.2degrees.net.nz"
+      },
+      "ike": {
+        "proposal": "aes256-sha512-modp1024"
+      },
+      "ims": {
+        "ipsec_encryption": "aes-cbc",
+        "user_agent": "iOS/18.6.2 iPhone",
+        "p_early_media": true,
+        "register_options": {
+          "instance_id_format": "gsma-imei",
+          "instance_id_fallback": "zero-imei",
+          "cellular_network_info": "3GPP-E-UTRAN-FDD;utran-cell-id-3gpp=530240000000;cell-info-age=0"
+        }
+      }
     }
   ]
 }

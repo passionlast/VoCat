@@ -19,18 +19,18 @@ const (
 	flagInitiator = 0x08
 	flagResponse  = 0x20
 
-	payloadNone      = 0
-	payloadSA        = 33
-	payloadKE        = 34
-	payloadIDi       = 35
-	payloadIDr       = 36
-	payloadCert      = 37
-	payloadAuth      = 39
-	payloadNonce     = 40
-	payloadNotify    = 41
-	payloadDelete    = 42
-	payloadTSi       = 44
-	payloadTSr       = 45
+	payloadNone              = 0
+	payloadSA                = 33
+	payloadKE                = 34
+	payloadIDi               = 35
+	payloadIDr               = 36
+	payloadCert              = 37
+	payloadAuth              = 39
+	payloadNonce             = 40
+	payloadNotify            = 41
+	payloadDelete            = 42
+	payloadTSi               = 44
+	payloadTSr               = 45
 	payloadEncrypted         = 46
 	payloadCP                = 47
 	payloadEAP               = 48
@@ -49,9 +49,11 @@ const (
 
 	prfHMACSHA1   = 2
 	prfHMACSHA256 = 5
+	prfHMACSHA512 = 7
 
 	integrityHMACSHA1_96     = 2
 	integrityHMACSHA256_128  = 12
+	integrityHMACSHA512_256  = 14
 	dhMODP1024               = 2
 	dhMODP2048               = 14
 	transformAttributeKeyLen = 14
@@ -397,10 +399,10 @@ func parseIKESuite(item proposal) (negotiatedSuite, error) {
 	if suite.EncryptionID != encryptionAESCBC || (suite.EncryptionBits != 128 && suite.EncryptionBits != 256) {
 		return negotiatedSuite{}, fmt.Errorf("%w: encryption id=%d bits=%d", errUnsupportedSuite, suite.EncryptionID, suite.EncryptionBits)
 	}
-	if suite.PRFID != prfHMACSHA1 && suite.PRFID != prfHMACSHA256 {
+	if suite.PRFID != prfHMACSHA1 && suite.PRFID != prfHMACSHA256 && suite.PRFID != prfHMACSHA512 {
 		return negotiatedSuite{}, fmt.Errorf("%w: PRF id=%d", errUnsupportedSuite, suite.PRFID)
 	}
-	if suite.IntegrityID != integrityHMACSHA1_96 && suite.IntegrityID != integrityHMACSHA256_128 {
+	if suite.IntegrityID != integrityHMACSHA1_96 && suite.IntegrityID != integrityHMACSHA256_128 && suite.IntegrityID != integrityHMACSHA512_256 {
 		return negotiatedSuite{}, fmt.Errorf("%w: integrity id=%d", errUnsupportedSuite, suite.IntegrityID)
 	}
 	if suite.DHID != dhMODP1024 && suite.DHID != dhMODP2048 {

@@ -480,8 +480,20 @@ func (manager *Manager) Calls(deviceID string) ([]vowifi.Call, error) {
 	return item.orchestrator.Calls()
 }
 
-func (manager *Manager) DialCall(context.Context, string, string) (vowifi.Call, error) {
-	return vowifi.Call{}, vowifi.ErrOutboundVoiceDisabled
+func (manager *Manager) DialCall(ctx context.Context, deviceID, number string) (vowifi.Call, error) {
+	if number != "200" {
+		return vowifi.Call{}, vowifi.ErrOutboundVoiceDisabled
+	}
+	if err := manager.Ensure(ctx, deviceID); err != nil {
+		return vowifi.Call{}, err
+	}
+	manager.mu.Lock()
+	item := manager.entries[deviceID]
+	manager.mu.Unlock()
+	if item == nil {
+		return vowifi.Call{}, ErrNotRegistered
+	}
+	return item.orchestrator.DialCall(ctx, number)
 }
 
 func (manager *Manager) AnswerCall(ctx context.Context, deviceID, id string) (vowifi.Call, error) {
@@ -841,4 +853,17 @@ func (manager *Manager) Close(ctx context.Context) error {
 	case <-done:
 	}
 	return errors.Join(closeErrors...)
+}
+
+func (manager *Manager) SendCallDTMF(ctx context.Context, deviceID, id, digit string) error {
+	if err := manager.Ensure(ctx, deviceID); err != nil {
+		return err
+	}
+	manager.mu.Lock()
+	item := manager.entries[deviceID]
+	manager.mu.Unlock()
+	if item == nil {
+		return ErrNotRegistered
+	}
+	return item.orchestrator.SendCallDTMF(ctx, id, digit)
 }

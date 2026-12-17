@@ -3,6 +3,7 @@ import { CallInboundRegular, CallMissedRegular, MicRegular, SearchRegular, Setti
 import { api } from "../api";
 import { Button, EmptyState, ErrorState, Input, ListSkeleton, PageHeader, RefreshButton, Select, Tag } from "../components/ui";
 import { CallDetails, callStatus } from "../components/calls/CallDetails";
+import { ActivationModal } from "../components/calls/ActivationModal";
 import { CallSettingsModal } from "../components/calls/CallSettingsModal";
 import { playbackTime } from "../components/calls/CallRecording";
 import { useCallHistory, type CallFilter } from "../components/calls/useCallHistory";
@@ -33,6 +34,7 @@ export default function CallsPage() {
   const [selected, setSelected] = useState<number | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activationOpen, setActivationOpen] = useState(false);
   const { calls, hasMore, loading, loadError, loadCalls, deleteCall } = useCallHistory(device, filter, query);
   const selectedCall = calls.find((item) => item.id === selected);
   const call = selectedCall ?? (mobile ? undefined : calls[0]);
@@ -98,11 +100,13 @@ export default function CallsPage() {
         subtitle={t("查看各设备的来电记录，收听和下载语音留言")}
         actions={(
           <div className="flex shrink-0 items-center gap-2">
+            <Button onClick={() => setActivationOpen(true)}>{t("2degrees 激活")}</Button>
             <Button icon={<SettingsRegular />} onClick={() => setSettingsOpen(true)}>{t("语音设置")}</Button>
             <RefreshButton loading={loading} onClick={() => { void loadCalls(); void loadDevices(); }} />
           </div>
         )}
       />
+      {activationOpen && <ActivationModal devices={devices} onClose={() => setActivationOpen(false)} />}
       {settingsOpen && <CallSettingsModal onClose={() => setSettingsOpen(false)} onSaved={() => {
         setSettingsOpen(false);
         void loadCalls({ force: true });

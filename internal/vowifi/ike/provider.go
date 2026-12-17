@@ -142,7 +142,8 @@ func (provider *Provider) start(ctx context.Context, request vowifi.TunnelReques
 
 	group := uint16(dhMODP2048)
 	carrierProfile := vowifi.ResolveCarrierProfile(request.Identity)
-	legacyFirst := carrierProfile.IKEProposal == vowifi.IKEProposalLegacy
+	sha512Offer := carrierProfile.IKEProposal == vowifi.IKEProposalSHA512
+	legacyFirst := carrierProfile.IKEProposal == vowifi.IKEProposalLegacy || sha512Offer
 	if forceLegacy {
 		legacyFirst = true
 	}
@@ -162,7 +163,7 @@ func (provider *Provider) start(ctx context.Context, request vowifi.TunnelReques
 	if _, err := io.ReadFull(provider.config.Random, initiatorNonce); err != nil {
 		return nil, fmt.Errorf("ike: generate initiator nonce: %w", err)
 	}
-	ikeProposalBody, err := marshalProposals([]proposal{ikeOffer(group, legacyFirst)})
+	ikeProposalBody, err := marshalProposals([]proposal{carrierIKEOffer(group, legacyFirst, sha512Offer)})
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +338,7 @@ func (provider *Provider) start(ctx context.Context, request vowifi.TunnelReques
 		return nil, err
 	}
 	childInboundSPI := binary.BigEndian.Uint32(childInboundSPIBytes[:])
-	childOfferBody, err := marshalProposals([]proposal{espOffer(childInboundSPIBytes[:], legacyFirst)})
+	childOfferBody, err := marshalProposals([]proposal{carrierESPOffer(childInboundSPIBytes[:], legacyFirst, sha512Offer)})
 	if err != nil {
 		return nil, err
 	}
@@ -346,6 +347,13 @@ func (provider *Provider) start(ctx context.Context, request vowifi.TunnelReques
 	tsi := dualStackTrafficSelectors(payloadTSi)
 	tsr := dualStackTrafficSelectors(payloadTSr)
 	firstAuthPayloads := buildInitialEAPAuth(idi, requestedIDr, childOfferBody, tsi, tsr, advertiseEAPOnly)
+	if sha512Offer {
+		for index := range firstAuthPayloads {
+			if firstAuthPayloads[index].Type == payloadCP {
+				firstAuthPayloads[index] = applePCSCFConfigurationRequest()
+			}
+		}
+	}
 	authHeader := ikeHeader{
 		InitiatorSPI: initiatorSPI,
 		ResponderSPI: responseHeader.ResponderSPI,
@@ -1046,6 +1054,8 @@ func ikeIntegrityName(identifier uint16) string {
 		return "hmac-sha1-96"
 	case integrityHMACSHA256_128:
 		return "hmac-sha2-256-128"
+	case integrityHMACSHA512_256:
+		return "hmac-sha2-512-256"
 	default:
 		return ""
 	}

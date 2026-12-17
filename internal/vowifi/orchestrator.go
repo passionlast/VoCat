@@ -645,8 +645,11 @@ func (orchestrator *Orchestrator) Calls() ([]Call, error) {
 	return controller.Calls(), nil
 }
 
-func (orchestrator *Orchestrator) DialCall(context.Context, string) (Call, error) {
-	return Call{}, ErrOutboundVoiceDisabled
+func (orchestrator *Orchestrator) DialCall(ctx context.Context, number string) (Call, error) {
+	if number != "200" {
+		return Call{}, ErrOutboundVoiceDisabled
+	}
+	return orchestrator.callAction(ctx, func(controller CallController) (Call, error) { return controller.DialCall(ctx, number) })
 }
 
 func (orchestrator *Orchestrator) AnswerCall(ctx context.Context, id string) (Call, error) {
@@ -1022,4 +1025,17 @@ func mergedContext(caller context.Context, runtime context.Context) (context.Con
 		stop()
 		cancel()
 	}
+}
+
+func (orchestrator *Orchestrator) SendCallDTMF(ctx context.Context, id, digit string) error {
+	_, err := orchestrator.callAction(ctx, func(controller CallController) (Call, error) {
+		sender, ok := controller.(interface {
+			SendCallDTMF(context.Context, string, string) error
+		})
+		if !ok {
+			return Call{}, ErrNotRunning
+		}
+		return Call{}, sender.SendCallDTMF(ctx, id, digit)
+	})
+	return err
 }

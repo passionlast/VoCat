@@ -65,8 +65,9 @@ func (s *Server) handleCallAction(w http.ResponseWriter, r *http.Request, config
 	callID := ""
 	switch action {
 	case "dial":
-		writeOutboundVoiceDisabled(w)
-		return true
+		return s.handle2degreesDial(w, r, config)
+	case "dtmf":
+		return s.handle2degreesDTMF(w, r, config)
 	case "answer":
 		var request struct {
 			CallID string `json:"call_id"`

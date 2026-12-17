@@ -1675,4 +1675,12 @@ export const EN_DICT: Record<string, string> = {
   "请输入有效的 ALSA 硬件地址，如 hw:2,0 或 plughw:Modem,0，也可留空。": "Enter a valid ALSA hardware address such as hw:2,0 or plughw:Modem,0, or leave this blank.",
   "移远或 DJI 模组可留空尝试硬件内录，取决于固件支持。其他模组录音需填写本机对应的 ALSA 通话下行输入（需 Linux 和 arecord）。请勿选择麦克风。": "Leave blank on Quectel or DJI modems to try on-device recording if the firmware supports it. Other modems need a matching ALSA downlink input on Linux with arecord. Do not select a microphone.",
 
+  "挂断": "Hang Up",
+  "2degrees 激活": "2degrees activation",
+  "选择已注册 IMS 的 2degrees 读卡器，手动拨打 200。听到语音提示后可按键。请在运营商后台检查 Active 状态。": "Select a 2degrees reader registered with IMS and dial 200. Use the keypad after listening to the prompt. Check Active status in your carrier account.",
+  "通话音频连接失败": "Call audio connection failed",
+  "拨打 200": "Dial 200",
+  "停止收听": "Stop listening",
+  "收听语音": "Listen",
+  "关闭窗口不会挂断通话；通话最长保留 5 分钟。激活结果以运营商后台为准。": "Closing this window does not hang up. Calls end after five minutes. Verify activation in your carrier account.",
 };

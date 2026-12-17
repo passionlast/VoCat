@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/sha512"
 	"crypto/subtle"
 	"encoding/binary"
 	"encoding/hex"
@@ -34,6 +35,8 @@ func (suite negotiatedSuite) prf() (func() hash.Hash, int, error) {
 		return sha1.New, sha1.Size, nil
 	case prfHMACSHA256:
 		return sha256.New, sha256.Size, nil
+	case prfHMACSHA512:
+		return sha512.New, sha512.Size, nil
 	default:
 		return nil, 0, fmt.Errorf("%w: PRF id %d", errUnsupportedSuite, suite.PRFID)
 	}
@@ -54,6 +57,8 @@ func (suite negotiatedSuite) integrityLengths() (keyLength int, checksumLength i
 		return sha1.Size, 12, nil
 	case integrityHMACSHA256_128:
 		return sha256.Size, 16, nil
+	case integrityHMACSHA512_256:
+		return sha512.Size, 32, nil
 	default:
 		return 0, 0, fmt.Errorf("%w: integrity id %d", errUnsupportedSuite, suite.IntegrityID)
 	}
@@ -151,6 +156,8 @@ func integrityMAC(suite negotiatedSuite, key, packetWithoutChecksum []byte) ([]b
 		hashFactory = sha1.New
 	case integrityHMACSHA256_128:
 		hashFactory = sha256.New
+	case integrityHMACSHA512_256:
+		hashFactory = sha512.New
 	default:
 		return nil, fmt.Errorf("%w: integrity id %d", errUnsupportedSuite, suite.IntegrityID)
 	}

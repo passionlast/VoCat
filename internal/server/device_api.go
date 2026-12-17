@@ -785,6 +785,8 @@ func (s *Server) handleDevicePath(
 			return true
 		}
 		return s.handleCalls(w, r, config, physicalID)
+	case "calls/dtmf":
+		return s.handleCallAction(w, r, config, physicalID, "dtmf")
 	case "calls/dial":
 		return s.handleCallAction(w, r, config, physicalID, "dial")
 	case "calls/answer", "calls/hangup":

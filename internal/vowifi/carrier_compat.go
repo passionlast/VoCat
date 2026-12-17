@@ -18,6 +18,7 @@ const (
 	CarrierProfileStandard      = "standard-3gpp"
 	IKEProposalModern           = "modern"
 	IKEProposalLegacy           = "legacy-sha1-modp1024"
+	IKEProposalSHA512           = "aes256-sha512-modp1024"
 	IMSProfileStandard          = "standard"
 	IMSProfileO2Germany         = "o2-germany"
 	IMSProfileATT               = "att"
@@ -49,6 +50,7 @@ type CarrierProfile struct {
 	PANIEnabled                        *bool
 	PANICountry                        string
 	PANINode                           string
+	IMSEarlyMedia                      bool
 	IMSUserAgent                       string
 	IMSDialURIScheme                   string
 	IMSUserEqPhone                     bool
@@ -165,6 +167,7 @@ type carrierProfileIMS struct {
 	PANIEnabled                        *bool                         `json:"pani_enabled,omitempty"`
 	PANICountry                        string                        `json:"pani_country,omitempty"`
 	PANINode                           string                        `json:"pani_node,omitempty"`
+	EarlyMedia                         *bool                         `json:"p_early_media,omitempty"`
 	UserAgent                          string                        `json:"user_agent,omitempty"`
 	DialURIScheme                      string                        `json:"dial_uri_scheme,omitempty"`
 	UserEqPhone                        *bool                         `json:"user_eq_phone,omitempty"`
@@ -385,7 +388,7 @@ func validCarrierProfileRule(rule carrierProfileRule) bool {
 		return false
 	}
 	if proposal := strings.TrimSpace(rule.IKE.Proposal); proposal != "" &&
-		proposal != IKEProposalModern && proposal != IKEProposalLegacy {
+		proposal != IKEProposalModern && proposal != IKEProposalLegacy && proposal != IKEProposalSHA512 {
 		return false
 	}
 	if transport := strings.ToLower(strings.TrimSpace(rule.IMS.Transport)); transport != "" &&
@@ -704,6 +707,9 @@ func applyCarrierProfileRule(base CarrierProfile, rule carrierProfileRule, sourc
 	}
 	base.PANICountry = strings.ToUpper(strings.TrimSpace(rule.IMS.PANICountry))
 	base.PANINode = strings.TrimSpace(rule.IMS.PANINode)
+	if rule.IMS.EarlyMedia != nil {
+		base.IMSEarlyMedia = *rule.IMS.EarlyMedia
+	}
 	if value := strings.TrimSpace(rule.IMS.UserAgent); value != "" {
 		base.IMSUserAgent = value
 	}

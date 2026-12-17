@@ -47,6 +47,8 @@ func (suite espSuite) integrityKeyLength() (int, error) {
 		return 20, nil
 	case integrityHMACSHA256_128:
 		return 32, nil
+	case integrityHMACSHA512_256:
+		return 64, nil
 	default:
 		return 0, fmt.Errorf("%w: ESP integrity id=%d", errUnsupportedSuite, suite.IntegrityID)
 	}
@@ -239,11 +241,11 @@ func parseConfiguration(item payload) (networkConfiguration, error) {
 			if length == 16 {
 				configuration.DNS = append(configuration.DNS, append(net.IP(nil), value...))
 			}
-		case configPCSCFIPv4Address:
+		case configPCSCFIPv4Address, 16384:
 			if length == 4 {
 				configuration.PCSCF = append(configuration.PCSCF, append(net.IP(nil), value...))
 			}
-		case configPCSCFIPv6Address:
+		case configPCSCFIPv6Address, 16386:
 			if length == 16 {
 				configuration.PCSCF = append(configuration.PCSCF, append(net.IP(nil), value...))
 			}
@@ -339,6 +341,8 @@ func espSuiteNames(suite espSuite) (encryption string, integrity string) {
 		integrity = "hmac-sha1-96"
 	case integrityHMACSHA256_128:
 		integrity = "hmac-sha2-256-128"
+	case integrityHMACSHA512_256:
+		integrity = "hmac-sha2-512-256"
 	}
 	return encryption, integrity
 }

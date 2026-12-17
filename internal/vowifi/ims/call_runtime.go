@@ -36,6 +36,13 @@ type imsCall struct {
 	routes         []string
 	media          *rtpMedia
 	incoming       *incomingInvite
+	branch         string
+	cseq           uint32
+	inviteTarget   string
+	responses      chan *sipResponse
+	remoteTag      string
+	terminated     bool
+	pracked        map[string]bool
 	sessionExpires int
 	sessionCancel  context.CancelFunc
 }
@@ -58,10 +65,6 @@ func (session *Session) Calls() []vowifi.Call {
 	}
 	sort.Slice(calls, func(i, j int) bool { return calls[i].StartedAt.Before(calls[j].StartedAt) })
 	return calls
-}
-
-func (session *Session) DialCall(context.Context, string) (vowifi.Call, error) {
-	return vowifi.Call{}, vowifi.ErrOutboundVoiceDisabled
 }
 
 func (session *Session) AnswerCall(_ context.Context, id string) (vowifi.Call, error) {
@@ -95,16 +98,22 @@ func (session *Session) HangupCall(ctx context.Context, id string) error {
 		return ErrCallNotFound
 	}
 	session.callMu.Unlock()
-	return session.hangupIncomingCall(ctx, call)
+	if call.incoming != nil {
+		return session.hangupIncomingCall(ctx, call)
+	}
+	return session.hangupActivationCall(ctx, call)
 }
 
 func (session *Session) handleCallRequest(request *sipRequest, respond func([]byte) error) bool {
-	if request.Method == "INVITE" {
-		return session.receiveCallInvite(request, respond)
-	}
 	session.callMu.Lock()
 	call := session.calls[strings.TrimSpace(request.value("Call-ID"))]
 	session.callMu.Unlock()
+	if call != nil && call.incoming == nil {
+		return session.handleActivationDialogRequest(request, respond, call)
+	}
+	if request.Method == "INVITE" {
+		return session.receiveCallInvite(request, respond)
+	}
 	if call != nil {
 		return session.handleIncomingDialogRequest(request, respond, call)
 	}
@@ -179,6 +188,9 @@ func incomingSessionTimer(header string) (seconds int, peerRefreshes bool) {
 
 func (session *Session) startSessionTimer(call *imsCall, header string) {
 	seconds, peerRefreshes := incomingSessionTimer(header)
+	if call != nil && call.incoming == nil {
+		peerRefreshes = strings.Contains(strings.ToLower(header), "refresher=uas")
+	}
 	if seconds == 0 || call == nil {
 		return
 	}
@@ -225,6 +237,15 @@ func (session *Session) startSessionTimer(call *imsCall, header string) {
 }
 
 func (session *Session) failSessionTimer(ctx context.Context, call *imsCall, reason string) {
+	if call.incoming == nil {
+		go func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+			_ = session.sendDialogRequest(ctx, call, "BYE")
+			session.finishCall(call.callID, "failed", 0, reason)
+		}()
+		return
+	}
 	call.incoming.mu.Lock()
 	defer call.incoming.mu.Unlock()
 	// An overlapping UPDATE can replace the timer while a refresh is in flight.
@@ -240,6 +261,9 @@ func (session *Session) sendDialogRequest(ctx context.Context, call *imsCall, me
 	cseq := session.cseq
 	session.cseq++
 	session.mu.Unlock()
+	if method == "CANCEL" {
+		cseq = call.cseq
+	}
 	request := session.buildDialogRequest(call, method, cseq)
 	response, err := session.exchangeRuntime(ctx, request, sipTransactionKey{callID: call.callID, cseq: cseq, method: method})
 	if err != nil {
@@ -255,6 +279,10 @@ func (session *Session) buildDialogRequest(call *imsCall, method string, cseq ui
 	branch, _ := randomHex(12)
 	session.callMu.Lock()
 	target := call.target
+	if method == "CANCEL" {
+		branch = call.branch
+		target = call.inviteTarget
+	}
 	to := call.to
 	if to == "" {
 		to = "<" + call.target + ">"
@@ -419,7 +447,7 @@ func (session *Session) CallMedia(_ context.Context, id string) (vowifi.CallMedi
 	if call == nil {
 		return nil, ErrCallNotFound
 	}
-	if call.public.State != "active" || call.media == nil || !call.media.ready() {
+	if (call.public.State != "active" && !(call.public.Direction == "outgoing" && call.public.State == "early_media")) || call.media == nil || !call.media.ready() {
 		return nil, ErrCallState
 	}
 	return call.media, nil

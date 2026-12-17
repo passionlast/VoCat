@@ -1,0 +1,65 @@
+name: 2degrees Debian build
+
+on:
+  push:
+    branches: [chatbox/2degrees-activation]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  debian-amd64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-go@v6
+        with:
+          go-version: "1.27.5"
+          cache: true
+      - name: Build web UI
+        working-directory: web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm test
+      - name: Test Go packages
+        run: go test ./...
+      - name: Vet changed Go packages
+        run: go vet ./internal/vowifi/... ./internal/server
+      - name: Check concurrent IMS call handling
+        run: go test -race ./internal/vowifi/ims
+      - name: Test activation window
+        working-directory: web
+        run: |
+          npx playwright install --with-deps chromium
+          npx playwright test activation.spec.ts
+      - name: Build Linux x86_64 binary
+        env:
+          GOOS: linux
+          GOARCH: amd64
+          CGO_ENABLED: "0"
+        run: |
+          mkdir -p dist
+          go build -trimpath -ldflags "-s -w -X vocat/internal/buildinfo.Version=0.4.10-2degrees -X vocat/internal/buildinfo.BuildTime=$(git show -s --format=%cI HEAD)" -o dist/vocat-linux-amd64 ./cmd/vocat
+          chmod 0755 dist/vocat-linux-amd64
+          dist/vocat-linux-amd64 version
+          cd dist
+          sha256sum vocat-linux-amd64 > SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: vocat-0.4.10-2degrees-linux-amd64
+          path: dist/*
+          retention-days: 30
+      - uses: actions/upload-artifact@v6
+        if: failure()
+        with:
+          name: 2degrees-test-diagnostics
+          path: web/test-results
+          retention-days: 7
